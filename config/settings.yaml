@@ -1,0 +1,47 @@
+# 値の根拠: 「仮」と書いた値は、根拠となる実績がまだない初期値です。
+data:
+  database: data/market.db
+  start_year: 2021          # 過去5年程度を取得
+  timeframes: [1day, 4hour]
+
+pairs: [btc_jpy, eth_jpy]
+
+costs:
+  # APIから手数料を取得できなかったときだけ使う値（テイカー、片道）
+  fallback_taker_fee:
+    btc_jpy: 0.0010         # bitbank公式 2026-02-02改定
+    eth_jpy: 0.0012         # 仮。fetch を実行するとAPIの値で置き換わる
+  slippage: 0.0005          # 仮。スプレッドを含む片道の不利幅
+
+risk:
+  capital: 80000            # 円
+  loss_per_trade: 400       # 1回の計画損失（円）
+  max_invested: 40000       # 全銘柄の投資上限（円）。銘柄数で等分する
+  atr_multiple: 2.0         # 仮。損切り幅 = ATR(14)の何倍か
+  min_stop: 0.02            # 仮
+  max_stop: 0.10            # 仮
+  reward_ratio: 2.0         # 利確幅 = 損切り幅の2倍（企画書の +8% / -4%）
+
+model:
+  horizons: [5, 10, 15]     # 予測する日数
+  min_train_days: 365       # 仮。最初の学習に使う日数
+  test_days: 90             # 仮。再学習の間隔
+
+ai_strategy:
+  min_edge: 0.005           # 仮。コスト控除後に必要な期待収益
+  max_rsi: 70               # 仮。これ以上は過熱とみなす
+  max_hold_days: 15
+
+criteria:                   # 企画書の合格基準
+  max_drawdown: 0.10
+  min_profit_factor: 1.2
+  min_trades: 30            # 仮。これ未満は判定不能とする
+
+market_score:               # 配点は企画書。満点・0点の境目は仮
+  trend: {points: 25, zero: 0.0, full: 0.4}            # 60日の値動き効率 |変化| / 総変動
+  volatility: {points: 20, low: 0.2, best_low: 0.4, best_high: 0.8, high: 1.5}  # 年率
+  liquidity: {points: 20, zero: 1.0e+7, full: 1.0e+9}  # 30日平均の売買代金（円、対数）
+  cost: {points: 20, zero: 0.01, full: 0.001}          # 往復コスト
+  ai_edge: {points: 15, zero: 0.50, full: 0.60}        # 未学習期間のAUC
+  candidate: 70
+  watch: 60
